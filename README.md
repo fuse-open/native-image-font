@@ -104,3 +104,53 @@ argument is optional.
 
 `Image` and `FontFace` constructors accept optional `ImageBackend` and
 `FontBackend` values to force a specific backend. The default is `Auto`.
+
+## NuGet packages
+
+The managed libraries are packaged as `Uno.Native.Images` and
+`Uno.Native.Fonts`. Each stb fallback is distributed as a separate native
+package for a runtime identifier (RID): `Uno.Native.Images.Stb.<rid>` or
+`Uno.Native.Fonts.Stb.<rid>`.
+
+The supported RIDs are `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`,
+`linux-x64`, and `linux-arm64`.
+
+Reference the managed package to use its API. Add the corresponding stb
+package for each RID that requires the fallback. Windows fonts currently
+require the stb package.
+
+For example, a Linux x64 application using the image fallback references
+`Uno.Native.Images` and `Uno.Native.Images.Stb.linux-x64`, then calls
+`Uno.Native.Images.NativeLib.Initialize()` before selecting
+`ImageBackend.Stb`.
+
+Applications targeting multiple RIDs can reference multiple native packages.
+NuGet selects the appropriate native asset for each target RID. System
+backends work without the stb packages.
+
+Native libraries are packaged under `runtimes/<rid>/native/`.
+`Initialize()` can load these NuGet assets or a library from an explicit
+directory.
+
+The [NuGet workflow](.github/workflows/nuget.yml) builds the two managed
+libraries and twelve native packages. It runs manually and produces
+downloadable package artifacts without publishing to nuget.org.
+
+Packages can also be built and tested locally:
+
+```sh
+./pack.sh
+```
+
+## Versioning
+
+All packages in a release share the version in [VERSION](VERSION).
+
+Versioning starts at `2.0.0` to avoid conflicts with the legacy 1.x
+Uno.Native libraries.
+
+## License
+
+See [LICENSE](LICENSE) for the project license. Third-party dependencies
+retain their respective licenses.
+

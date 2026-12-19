@@ -1,0 +1,11 @@
+# .NET build output
+**/bin/
+**/obj/
+
+# CMake build output
+/build/
+
+# Local IDE files
+.vs/
+*.user
+*.suo

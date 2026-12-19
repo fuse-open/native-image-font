@@ -1,0 +1,18 @@
+using Uno.Native.Internal;
+
+namespace Uno.Native.Images
+{
+    public static partial class NativeLib
+    {
+        internal static bool IsInitialized { get; private set; }
+
+        public static void Initialize(string dllDir = null)
+        {
+            if (IsInitialized)
+                return;
+            LoadNativeBindings(NativeLoader.LoadLibrary(dllDir, "uNativeStbImage"));
+            uInit();
+            IsInitialized = true;
+        }
+    }
+}

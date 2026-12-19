@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoBuild>true</NoBuild>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <IsPackable>true</IsPackable>
+    <PackageId>Uno.Native.$(NativeComponent).Stb.$(NativeRuntimeIdentifier)</PackageId>
+    <Authors>Fuse Open</Authors>
+    <Description>stb fallback for Uno.Native.$(NativeComponent) on $(NativeRuntimeIdentifier).</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/fuse-open/native-image-font</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/fuse-open/native-image-font</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(NativeLibraryPath)" Pack="true"
+          PackagePath="runtimes/$(NativeRuntimeIdentifier)/native/"
+          Condition="'$(NativeLibraryPath)' != ''" />
+    <None Include="../../README.md" Pack="true" PackagePath="README.md" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="LICENSE" />
+  </ItemGroup>
+  <Target Name="ValidateNativePackage" BeforeTargets="GenerateNuspec">
+    <Error Condition="'$(NativeComponent)' != 'Images' and '$(NativeComponent)' != 'Fonts'"
+           Text="NativeComponent must be Images or Fonts." />
+    <Error Condition="'$(NativeRuntimeIdentifier)' == ''"
+           Text="NativeRuntimeIdentifier is required." />
+    <Error Condition="'$(NativeLibraryPath)' == '' or !Exists('$(NativeLibraryPath)')"
+           Text="NativeLibraryPath '$(NativeLibraryPath)' must name an existing native library." />
+  </Target>
+</Project>

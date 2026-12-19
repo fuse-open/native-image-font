@@ -20,6 +20,8 @@ namespace Uno.Native.Internal
             Exception error = null;
             foreach (var dir in paths)
             {
+                if (string.IsNullOrEmpty(dir))
+                    continue;
                 var filename = Path.Combine(dir, name);
                 if (!File.Exists(filename))
                     continue;
@@ -32,8 +34,17 @@ namespace Uno.Native.Internal
                     error = e;
                 }
             }
+            try
+            {
+                // Resolve RID-specific native assets listed in the consuming app's deps.json.
+                return NativeLibrary.Load(nativeName, typeof(NativeLoader).Assembly, null);
+            }
+            catch (Exception e)
+            {
+                error = e;
+            }
             throw new DllNotFoundException("Could not load " + name + " from " +
-                string.Join(", ", paths), error);
+                string.Join(", ", paths) + " or the application's native assets", error);
         }
 
         internal static T LoadFunction<T>(IntPtr dll, string name) where T : Delegate

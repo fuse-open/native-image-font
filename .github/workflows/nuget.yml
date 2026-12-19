@@ -1,0 +1,131 @@
+name: NuGet packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  managed:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Pack managed libraries
+        shell: bash
+        run: |
+          version="$(< VERSION)"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "${GITHUB_REF_NAME#v}" != "$version" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match VERSION ($version)" >&2
+            exit 1
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          dotnet pack Uno.Native.Images/Uno.Native.Images.csproj -c Release -o "$GITHUB_WORKSPACE/artifacts"
+          dotnet pack Uno.Native.Fonts/Uno.Native.Fonts.csproj -c Release -o "$GITHUB_WORKSPACE/artifacts"
+          test "$(find "$GITHUB_WORKSPACE/artifacts" -maxdepth 1 -name '*.nupkg' -type f -size +0c | wc -l)" -eq 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-managed
+          path: ${{ github.workspace }}/artifacts/
+          if-no-files-found: error
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64, runner: windows-2022, extension: dll }
+          - { rid: win-arm64, runner: windows-11-arm, extension: dll }
+          - { rid: osx-x64, runner: macos-15-intel, extension: dylib }
+          - { rid: osx-arm64, runner: macos-15, extension: dylib }
+          - { rid: linux-x64, runner: ubuntu-24.04, extension: so }
+          - { rid: linux-arm64, runner: ubuntu-24.04-arm, extension: so }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build native libraries
+        shell: bash
+        run: |
+          cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native --config Release
+      - name: Build and run font and image tests
+        shell: bash
+        run: |
+          dotnet build Uno.Native.slnx --configuration Release
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            image_name=uNativeStbImage.dll
+            font_name=uNativeStbTrueType.dll
+          elif [[ "$RUNNER_OS" == "macOS" ]]; then
+            image_name=libuNativeStbImage.dylib
+            font_name=libuNativeStbTrueType.dylib
+          else
+            image_name=libuNativeStbImage.so
+            font_name=libuNativeStbTrueType.so
+          fi
+          image_path="$(find build/native -type f -name "$image_name" -print -quit)"
+          if [[ -z "$image_path" ]]; then echo "Missing $image_name" >&2; exit 1; fi
+          native_dir="$(cd "$(dirname "$image_path")" && pwd -P)"
+          if [[ ! -f "$native_dir/$font_name" ]]; then echo "Missing $font_name in $native_dir" >&2; exit 1; fi
+          if [[ "$RUNNER_OS" == "Windows" ]]; then native_dir="$(cygpath -m "$native_dir")"; fi
+          dotnet run --no-build --project Uno.Native.Fonts.Tests --configuration Release -- "$native_dir"
+          dotnet run --no-build --project Uno.Native.Images.Tests --configuration Release -- "$native_dir"
+      - name: Pack native libraries
+        shell: bash
+        run: |
+          version="$(< VERSION)"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "${GITHUB_REF_NAME#v}" != "$version" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match VERSION ($version)" >&2
+            exit 1
+          fi
+          if [[ "$RUNNER_OS" == "Windows" ]]; then prefix=''; else prefix=lib; fi
+          mkdir -p artifacts
+          output_dir="$(pwd -P)/artifacts"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then output_dir="$(cygpath -m "$output_dir")"; fi
+          for component in Images Fonts; do
+            if [[ "$component" == "Images" ]]; then library=uNativeStbImage; else library=uNativeStbTrueType; fi
+            filename="${prefix}${library}.${{ matrix.extension }}"
+            path="$(find build/native -type f -name "$filename" | head -n 1)"
+            if [[ -z "$path" ]]; then echo "Missing $filename" >&2; exit 1; fi
+            path="$(cd "$(dirname "$path")" && pwd -P)/$(basename "$path")"
+            if [[ "$RUNNER_OS" == "Windows" ]]; then path="$(cygpath -m "$path")"; fi
+            dotnet pack packaging/NativePackage/NativePackage.csproj -c Release \
+              -p:NativeComponent="$component" \
+              -p:NativeRuntimeIdentifier='${{ matrix.rid }}' \
+              -p:NativeLibraryPath="$path" \
+              -o "$output_dir"
+          done
+          test "$(find artifacts -maxdepth 1 -name '*.nupkg' -type f -size +0c | wc -l)" -eq 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.rid }}
+          path: ${{ github.workspace }}/artifacts/
+          if-no-files-found: error
+
+  packages:
+    needs: [managed, native]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Check package set
+        shell: bash
+        run: test "$(find artifacts -maxdepth 1 -name '*.nupkg' | wc -l)" -eq 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14

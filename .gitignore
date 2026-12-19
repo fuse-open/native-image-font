@@ -4,6 +4,7 @@
 
 # CMake build output
 /build/
+/artifacts/
 
 # Local IDE files
 .vs/

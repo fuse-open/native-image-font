@@ -16,6 +16,8 @@ namespace Uno.Native.Images
             uLoadImageFromMemory = LoadFunction<uLoadImageFromMemory_>(dll, "_uLoadImageFromMemory@20");
             uImage_GetDataSize = LoadFunction<uImage_GetDataSize_>(dll, "_uImage_GetDataSize@8");
             uImage_ReadData = LoadFunction<uImage_ReadData_>(dll, "_uImage_ReadData@12");
+            uEncodeJpeg = LoadFunction<uEncodeJpeg_>(dll, "_uEncodeJpeg@24");
+            uFreeEncodedImage = LoadFunction<uFreeEncodedImage_>(dll, "_uFreeEncodedImage@4");
         }
 
         internal delegate void uInit_();
@@ -41,5 +43,12 @@ namespace Uno.Native.Images
 
         internal delegate int uImage_ReadData_(IntPtr handle, [MarshalAs(UnmanagedType.LPArray)] byte[] result, int byteCount);
         internal static uImage_ReadData_ uImage_ReadData;
+
+        internal delegate int uEncodeJpeg_([MarshalAs(UnmanagedType.LPArray)] byte[] pixels,
+            int width, int height, int quality, out IntPtr encoded, out int size);
+        internal static uEncodeJpeg_ uEncodeJpeg;
+
+        internal delegate void uFreeEncodedImage_(IntPtr encoded);
+        internal static uFreeEncodedImage_ uFreeEncodedImage;
     }
 }

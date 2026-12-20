@@ -3,7 +3,7 @@
 > Cross-platform .NET image and font libraries for Windows, macOS, and
 > Linux, using native platform APIs with optional stb fallbacks.
 
-`Uno.Native.Images` decodes PNG and JPEG files and saves PNG files.
+`Uno.Native.Images` decodes and saves PNG and JPEG files.
 `Uno.Native.Fonts` loads font faces and renders glyphs. Both are .NET 10
 libraries used by the [Uno compiler](https://github.com/fuse-open/uno) and
 generated Uno apps.
@@ -39,6 +39,21 @@ PngWriter.Save(output, width, height, PixelFormat.RGBA8888, rgbaPixels);
 PNG output preserves opacity for source images without an alpha channel.
 Resized indexed PNG images are saved as truecolor, meeting the requirements
 for opaque iOS icons.
+
+## JPEG saving
+
+JPEG encoding uses WIC on Windows, ImageIO on macOS, and an installed
+TurboJPEG library on Linux. The bundled stb library provides a fallback.
+
+Call `image.SaveAsJpeg(filename)` to save a decoded image, or use the
+lower-level `JpegWriter.Save(stream, ...)` to encode raw pixel buffers.
+
+## Image properties and resizing
+
+- `Image.HasAlphaChannel` reflects the source file, even when a system
+  decoder expands its pixels to RGBA.
+- `Image.IsOpaque` checks the decoded alpha values.
+- `Image.Resize(width, height)` returns a bicubic-resized image.
 
 ## Build and test
 

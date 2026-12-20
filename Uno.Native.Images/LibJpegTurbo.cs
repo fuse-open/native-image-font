@@ -11,6 +11,17 @@ namespace Uno.Native.Images
         delegate IntPtr InitDecompress();
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        delegate IntPtr InitCompress();
+
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        delegate int Compress(IntPtr handle, IntPtr pixels, int width, int pitch,
+                              int height, int pixelFormat, out IntPtr jpeg,
+                              out UIntPtr jpegSize, int subsampling, int quality, int flags);
+
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        delegate void Free(IntPtr bytes);
+
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         delegate int DecompressHeader(IntPtr handle, IntPtr jpeg, UIntPtr jpegSize,
                                       out int width, out int height, out int subsampling);
 
@@ -28,6 +39,9 @@ namespace Uno.Native.Images
             public DecompressHeader Header;
             public Decompress Decode;
             public Destroy Done;
+            public InitCompress InitEncoder;
+            public Compress Encode;
+            public Free FreeBuffer;
         }
 
         static readonly Api Functions = OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()
@@ -62,12 +76,48 @@ namespace Uno.Native.Images
                         Init = Marshal.GetDelegateForFunctionPointer<InitDecompress>(init),
                         Header = Marshal.GetDelegateForFunctionPointer<DecompressHeader>(header),
                         Decode = Marshal.GetDelegateForFunctionPointer<Decompress>(decode),
-                        Done = Marshal.GetDelegateForFunctionPointer<Destroy>(done)
+                        Done = Marshal.GetDelegateForFunctionPointer<Destroy>(done),
+                        InitEncoder = NativeLibrary.TryGetExport(library, "tjInitCompress", out var initEncoder)
+                            ? Marshal.GetDelegateForFunctionPointer<InitCompress>(initEncoder) : null,
+                        Encode = NativeLibrary.TryGetExport(library, "tjCompress2", out var encode)
+                            ? Marshal.GetDelegateForFunctionPointer<Compress>(encode) : null,
+                        FreeBuffer = NativeLibrary.TryGetExport(library, "tjFree", out var freeBuffer)
+                            ? Marshal.GetDelegateForFunctionPointer<Free>(freeBuffer) : null
                     };
                 }
                 NativeLibrary.Free(library);
             }
             return null;
+        }
+
+        internal static bool TryEncode(byte[] rgb, int width, int height, int quality,
+                                       out byte[] jpeg)
+        {
+            jpeg = null;
+            if (Functions?.InitEncoder == null || Functions.Encode == null ||
+                Functions.FreeBuffer == null)
+                return false;
+            var handle = Functions.InitEncoder();
+            if (handle == IntPtr.Zero)
+                return false;
+            var input = GCHandle.Alloc(rgb, GCHandleType.Pinned);
+            IntPtr encoded = IntPtr.Zero;
+            try
+            {
+                if (Functions.Encode(handle, input.AddrOfPinnedObject(), width, 0, height,
+                    0, out encoded, out var size, 2, quality, 0) != 0 ||
+                    size.ToUInt64() > int.MaxValue)
+                    return false;
+                jpeg = new byte[(int)size.ToUInt64()];
+                Marshal.Copy(encoded, jpeg, 0, jpeg.Length);
+                return true;
+            }
+            finally
+            {
+                if (encoded != IntPtr.Zero) Functions.FreeBuffer(encoded);
+                input.Free();
+                Functions.Done(handle);
+            }
         }
 
         internal static bool TryDecode(byte[] data, out ImageInfo info, out byte[] pixels)

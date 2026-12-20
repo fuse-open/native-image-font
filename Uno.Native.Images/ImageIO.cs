@@ -22,11 +22,35 @@ namespace Uno.Native.Images
         [DllImport(CoreFoundation)]
         static extern void CFRelease(IntPtr value);
 
+        [DllImport(CoreFoundation)]
+        static extern IntPtr CFDataCreateMutable(IntPtr allocator, nint capacity);
+
+        [DllImport(CoreFoundation)]
+        static extern nint CFDataGetLength(IntPtr data);
+
+        [DllImport(CoreFoundation)]
+        static extern IntPtr CFDataGetBytePtr(IntPtr data);
+
+        [DllImport(CoreFoundation)]
+        static extern IntPtr CFStringCreateWithCString(IntPtr allocator, string value, uint encoding);
+
         [DllImport(ImageIOLibrary)]
         static extern IntPtr CGImageSourceCreateWithData(IntPtr data, IntPtr options);
 
         [DllImport(ImageIOLibrary)]
         static extern IntPtr CGImageSourceCreateImageAtIndex(IntPtr source, nuint index, IntPtr options);
+
+        [DllImport(ImageIOLibrary)]
+        static extern IntPtr CGImageDestinationCreateWithData(IntPtr data, IntPtr type,
+                                                               nuint count, IntPtr options);
+
+        [DllImport(ImageIOLibrary)]
+        static extern void CGImageDestinationAddImage(IntPtr destination, IntPtr image,
+                                                      IntPtr properties);
+
+        [DllImport(ImageIOLibrary)]
+        [return: MarshalAs(UnmanagedType.I1)]
+        static extern bool CGImageDestinationFinalize(IntPtr destination);
 
         [DllImport(CoreGraphics)]
         static extern nuint CGImageGetWidth(IntPtr image);
@@ -53,7 +77,75 @@ namespace Uno.Native.Images
         [DllImport(CoreGraphics)]
         static extern void CGImageRelease(IntPtr image);
 
+        [DllImport(CoreGraphics)]
+        static extern IntPtr CGDataProviderCreateWithData(IntPtr info, IntPtr data,
+                                                           nint size, IntPtr releaseData);
+
+        [DllImport(CoreGraphics)]
+        static extern void CGDataProviderRelease(IntPtr provider);
+
+        [DllImport(CoreGraphics)]
+        static extern IntPtr CGImageCreate(nuint width, nuint height, nuint bitsPerComponent,
+            nuint bitsPerPixel, nuint bytesPerRow, IntPtr colorSpace, uint bitmapInfo,
+            IntPtr provider, IntPtr decode, [MarshalAs(UnmanagedType.I1)] bool interpolate,
+            int intent);
+
         internal static bool IsAvailable => OperatingSystem.IsMacOS();
+
+        internal static bool TryEncodeJpeg(byte[] rgb, int width, int height,
+                                           out byte[] jpeg)
+        {
+            jpeg = null;
+            if (!IsAvailable)
+                return false;
+            var input = GCHandle.Alloc(rgb, GCHandleType.Pinned);
+            IntPtr provider = IntPtr.Zero, colorSpace = IntPtr.Zero, image = IntPtr.Zero;
+            IntPtr data = IntPtr.Zero, type = IntPtr.Zero, destination = IntPtr.Zero;
+            try
+            {
+                provider = CGDataProviderCreateWithData(IntPtr.Zero, input.AddrOfPinnedObject(),
+                    rgb.Length, IntPtr.Zero);
+                colorSpace = CGColorSpaceCreateDeviceRGB();
+                if (provider == IntPtr.Zero || colorSpace == IntPtr.Zero)
+                    throw new InvalidDataException("ImageIO could not create JPEG image data");
+                image = CGImageCreate((nuint)width, (nuint)height, 8, 24,
+                    (nuint)(width * 3), colorSpace, 0, provider, IntPtr.Zero, false, 0);
+                data = CFDataCreateMutable(IntPtr.Zero, 0);
+                type = CFStringCreateWithCString(IntPtr.Zero, "public.jpeg", 0x08000100);
+                if (image == IntPtr.Zero || data == IntPtr.Zero || type == IntPtr.Zero)
+                    throw new InvalidDataException("ImageIO could not initialize JPEG encoding");
+                destination = CGImageDestinationCreateWithData(data, type, 1, IntPtr.Zero);
+                if (destination == IntPtr.Zero)
+                    throw new InvalidDataException("ImageIO could not create JPEG destination");
+                CGImageDestinationAddImage(destination, image, IntPtr.Zero);
+                if (!CGImageDestinationFinalize(destination))
+                    throw new InvalidDataException("ImageIO could not encode the JPEG image");
+                nint size = CFDataGetLength(data);
+                if (size <= 0 || size > int.MaxValue)
+                    throw new InvalidDataException("ImageIO returned an invalid JPEG size");
+                jpeg = new byte[(int)size];
+                Marshal.Copy(CFDataGetBytePtr(data), jpeg, 0, jpeg.Length);
+                return true;
+            }
+            catch (InvalidDataException)
+            {
+                return false;
+            }
+            catch (EntryPointNotFoundException)
+            {
+                return false;
+            }
+            finally
+            {
+                if (destination != IntPtr.Zero) CFRelease(destination);
+                if (type != IntPtr.Zero) CFRelease(type);
+                if (data != IntPtr.Zero) CFRelease(data);
+                if (image != IntPtr.Zero) CGImageRelease(image);
+                if (colorSpace != IntPtr.Zero) CGColorSpaceRelease(colorSpace);
+                if (provider != IntPtr.Zero) CGDataProviderRelease(provider);
+                input.Free();
+            }
+        }
 
         internal static bool TryDecode(byte[] data, out ImageInfo info, out byte[] pixels)
         {

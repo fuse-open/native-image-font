@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <exception>
 #include <limits>
 #include <memory>
@@ -10,6 +11,8 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
 
 #ifdef _WIN32
 #define EXPORT extern "C" __declspec(dllexport)
@@ -57,6 +60,47 @@ EXPORT void STDCALL uRelease(uImageObject* obj)
 EXPORT const char16_t* STDCALL uGetErrorString(uImageObject* obj)
 {
     return obj ? obj->Error.c_str() : u"Invalid image object";
+}
+
+static void jpeg_output(void* context, void* data, int size)
+{
+    auto& bytes = *static_cast<std::vector<unsigned char>*>(context);
+    auto* first = static_cast<unsigned char*>(data);
+    bytes.insert(bytes.end(), first, first + size);
+}
+
+EXPORT int STDCALL uEncodeJpeg(const unsigned char* pixels, int width, int height,
+                               int quality, unsigned char** encoded, int* size)
+{
+    if (!encoded || !size)
+        return -1;
+    *encoded = NULL;
+    *size = 0;
+    if (!pixels || width <= 0 || height <= 0 || quality < 1 || quality > 100)
+        return -1;
+    try
+    {
+        std::vector<unsigned char> bytes;
+        if (!stbi_write_jpg_to_func(jpeg_output, &bytes, width, height, 3, pixels, quality) ||
+            bytes.empty() || bytes.size() > static_cast<size_t>(std::numeric_limits<int>::max()))
+            return -1;
+        auto* result = static_cast<unsigned char*>(std::malloc(bytes.size()));
+        if (!result)
+            return -1;
+        std::memcpy(result, bytes.data(), bytes.size());
+        *encoded = result;
+        *size = static_cast<int>(bytes.size());
+        return 0;
+    }
+    catch (...)
+    {
+        return -1;
+    }
+}
+
+EXPORT void STDCALL uFreeEncodedImage(unsigned char* bytes)
+{
+    std::free(bytes);
 }
 
 static FILE* open_utf16_file(const char16_t* filename)

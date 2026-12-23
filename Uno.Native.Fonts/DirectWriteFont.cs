@@ -85,8 +85,8 @@ namespace Uno.Native.Fonts
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         delegate int CreateGlyphAnalysis(IntPtr factory, ref GlyphRun run,
-            float pixelsPerDip, IntPtr transform, int renderingMode, int measuringMode,
-            float baselineX, float baselineY, out IntPtr analysis);
+            IntPtr transform, int renderingMode, int measuringMode, int gridFitMode,
+            int antialiasMode, float baselineX, float baselineY, out IntPtr analysis);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         delegate int GetTextureBounds(IntPtr analysis, int textureType, out Rect bounds);
@@ -168,7 +168,7 @@ namespace Uno.Native.Fonts
 
                 var face1Id = FontFace1Id;
                 Marshal.ThrowExceptionForHR(Marshal.QueryInterface(font._face,
-                    ref face1Id, out font._face1));
+                    in face1Id, out font._face1));
                 font.FamilyName = OpenTypeName(data, 1) ?? "Unknown";
                 font.StyleName = OpenTypeName(data, 2) ?? "Regular";
                 result = font;
@@ -225,8 +225,16 @@ namespace Uno.Native.Fonts
             Marshal.ThrowExceptionForHR(Method<GetDesignGlyphMetrics>(_face, 10)(
                 _face, ref glyph, 1, out GlyphMetrics metrics, 0));
 
-            int textureType = mode == FontRenderMode.Monochrome ? 0 : 1;
-            int renderingMode = mode == FontRenderMode.Monochrome ? 1 : 5;
+            const int aliasedTexture = 0;
+            const int clearTypeTexture = 1;
+            const int aliasedRendering = 1;
+            const int naturalSymmetricRendering = 5;
+            const int gridFitEnabled = 2;
+            const int clearTypeAntialias = 0;
+            // IDWriteFactory2 (slot 30) accepts an explicit antialias mode.
+            int textureType = mode == FontRenderMode.Monochrome ? aliasedTexture : clearTypeTexture;
+            int renderingMode = mode == FontRenderMode.Monochrome
+                ? aliasedRendering : naturalSymmetricRendering;
             var glyphs = new[] { glyph };
             var pinned = GCHandle.Alloc(glyphs, GCHandleType.Pinned);
             IntPtr analysis = IntPtr.Zero;
@@ -238,11 +246,27 @@ namespace Uno.Native.Fonts
                     GlyphCount = 1,
                     GlyphIndices = pinned.AddrOfPinnedObject()
                 };
-                Marshal.ThrowExceptionForHR(Method<CreateGlyphAnalysis>(_factory, 23)(
-                    _factory, ref run, 1, IntPtr.Zero, renderingMode, 0, 0, 0,
+                Marshal.ThrowExceptionForHR(Method<CreateGlyphAnalysis>(_factory, 30)(
+                    _factory, ref run, IntPtr.Zero, renderingMode, 0,
+                    gridFitEnabled, clearTypeAntialias, 0, 0,
                     out analysis));
                 Marshal.ThrowExceptionForHR(Method<GetTextureBounds>(analysis, 3)(
                     analysis, textureType, out Rect bounds));
+                if (mode == FontRenderMode.Normal &&
+                    (bounds.Right <= bounds.Left || bounds.Bottom <= bounds.Top))
+                {
+                    // Some glyphs have no ClearType texture. Retry with the
+                    // one-byte texture instead of returning an empty bitmap.
+                    Marshal.Release(analysis);
+                    analysis = IntPtr.Zero;
+                    textureType = aliasedTexture;
+                    Marshal.ThrowExceptionForHR(Method<CreateGlyphAnalysis>(_factory, 30)(
+                        _factory, ref run, IntPtr.Zero, aliasedRendering, 0,
+                        gridFitEnabled, clearTypeAntialias, 0, 0,
+                        out analysis));
+                    Marshal.ThrowExceptionForHR(Method<GetTextureBounds>(analysis, 3)(
+                        analysis, textureType, out bounds));
+                }
                 int width = checked(bounds.Right - bounds.Left);
                 int height = checked(bounds.Bottom - bounds.Top);
                 if (width < 0 || height < 0 || (long)width * height > int.MaxValue)
@@ -251,7 +275,7 @@ namespace Uno.Native.Fonts
                 var bitmap = new byte[mode == FontRenderMode.None ? 0 : width * height];
                 if (bitmap.Length != 0)
                 {
-                    if (textureType == 0)
+                    if (textureType == aliasedTexture)
                         Marshal.ThrowExceptionForHR(Method<CreateAlphaTexture>(analysis, 4)(
                             analysis, textureType, ref bounds, bitmap, (uint)bitmap.Length));
                     else

@@ -1,5 +1,7 @@
 # .NET image and font libraries
 
+[![NuGet packages](https://github.com/fuse-open/native-image-font/actions/workflows/nuget.yml/badge.svg)](https://github.com/fuse-open/native-image-font/actions/workflows/nuget.yml)
+
 > Cross-platform .NET image and font libraries for Windows, macOS, and
 > Linux, using native platform APIs with optional stb fallbacks.
 
@@ -8,20 +10,29 @@
 libraries used by the [Uno compiler](https://github.com/fuse-open/uno) and
 generated Uno apps.
 
-| Platform | Image decoding                                  | Fonts                            |
-| -------- | ----------------------------------------------- | -------------------------------- |
-| Windows  | WIC                                             | Bundled stb fallback             |
-| macOS    | ImageIO; installed libpng or TurboJPEG          | CoreText; installed FreeType     |
-| Linux    | Installed libpng for PNG and TurboJPEG for JPEG | Installed FreeType               |
+## Motivation
+
+Avoid ImageSharp's annually renewed commercial licenses and dependencies
+on `System.Drawing.Common` or `libgdiplus` found in other alternatives,
+while supporting .NET 10 and ARM64 across multiple platforms.
+
+See the [GitHub discussion](https://github.com/fuse-open/uno/pull/556#issuecomment-7833460231)
+for details.
+
+## Platform support
+
+| Platform | Image decoding                                  | Fonts                        |
+| -------- | ----------------------------------------------- | ---------------------------- |
+| Windows  | WIC                                             | Bundled stb fallback         |
+| macOS    | ImageIO; installed libpng or TurboJPEG          | CoreText; installed FreeType |
+| Linux    | Installed libpng for PNG and TurboJPEG for JPEG | Installed FreeType           |
 
 The stb fallbacks, `uNativeStbImage` and `uNativeStbTrueType`, work on all
-three platforms.
+three platforms. Other available system backends work without them.
 
 On Windows, font loading requires the matching `FuseOpen.Native.Fonts.Stb.<rid>`
 package. DirectWrite support (Windows 10 build 15063 or later) is under
 development and may be included in a future release.
-
-Other available system backends work without the stb libraries.
 
 ## PNG saving
 

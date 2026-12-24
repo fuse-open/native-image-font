@@ -11,6 +11,7 @@ namespace Uno.Native.Fonts
     {
         LibFreeType _freeType;
         CoreTextFont _coreText;
+        DirectWriteFont _directWrite;
 
         public string FamilyName
         {
@@ -30,7 +31,7 @@ namespace Uno.Native.Fonts
             {
                 case FontBackend.Auto: return true;
                 case FontBackend.CoreText: return CoreTextFont.IsAvailable;
-                case FontBackend.DirectWrite: return false;
+                case FontBackend.DirectWrite: return DirectWriteFont.IsAvailable;
                 case FontBackend.FreeType: return LibFreeType.IsAvailable;
                 case FontBackend.Stb: return NativeLib.IsInitialized;
                 default: throw new ArgumentOutOfRangeException(nameof(backend));
@@ -58,8 +59,15 @@ namespace Uno.Native.Fonts
                     StyleName = _coreText.StyleName;
                     return;
                 }
-                if (backend == FontBackend.DirectWrite)
+                if (backend == FontBackend.DirectWrite && !DirectWriteFont.IsAvailable)
                     throw new NotSupportedException("DirectWrite is unavailable");
+                if ((backend == FontBackend.Auto || backend == FontBackend.DirectWrite) &&
+                    DirectWriteFont.TryLoad(bytes, out _directWrite))
+                {
+                    FamilyName = _directWrite.FamilyName;
+                    StyleName = _directWrite.StyleName;
+                    return;
+                }
                 if (backend == FontBackend.FreeType && !LibFreeType.IsAvailable)
                     throw new NotSupportedException("FreeType is unavailable");
                 if (backend != FontBackend.CoreText && backend != FontBackend.DirectWrite &&
@@ -95,6 +103,8 @@ namespace Uno.Native.Fonts
 
         public float GetAscender(float pixelSize)
         {
+            if (_directWrite != null)
+                return _directWrite.GetLineMetrics(pixelSize).Ascender;
             if (_coreText != null)
                 return _coreText.GetLineMetrics(pixelSize).Ascender;
             if (_freeType != null)
@@ -106,6 +116,8 @@ namespace Uno.Native.Fonts
 
         public float GetDescender(float pixelSize)
         {
+            if (_directWrite != null)
+                return _directWrite.GetLineMetrics(pixelSize).Descender;
             if (_coreText != null)
                 return _coreText.GetLineMetrics(pixelSize).Descender;
             if (_freeType != null)
@@ -117,6 +129,8 @@ namespace Uno.Native.Fonts
 
         public float GetLineHeight(float pixelSize)
         {
+            if (_directWrite != null)
+                return _directWrite.GetLineMetrics(pixelSize).LineHeight;
             if (_coreText != null)
                 return _coreText.GetLineMetrics(pixelSize).LineHeight;
             if (_freeType != null)
@@ -128,6 +142,8 @@ namespace Uno.Native.Fonts
 
         public bool ContainsGlyph(float pixelSize, char glyph)
         {
+            if (_directWrite != null)
+                return _directWrite.ContainsGlyph(pixelSize, glyph);
             if (_coreText != null)
                 return _coreText.ContainsGlyph(pixelSize, glyph);
             if (_freeType != null)
@@ -139,6 +155,8 @@ namespace Uno.Native.Fonts
 
         public RenderedGlyph RenderGlyph(float pixelSize, char glyph, FontRenderMode mode)
         {
+            if (_directWrite != null)
+                return _directWrite.RenderGlyph(pixelSize, glyph, mode);
             if (_coreText != null)
                 return _coreText.RenderGlyph(pixelSize, glyph, mode);
             if (_freeType != null)
@@ -163,6 +181,8 @@ namespace Uno.Native.Fonts
 
         public bool TryGetKerning(float pixelSize, char left, char right, out float kerningX, out float kerningY)
         {
+            if (_directWrite != null)
+                return _directWrite.TryGetKerning(pixelSize, left, right, out kerningX, out kerningY);
             if (_coreText != null)
                 return _coreText.TryGetKerning(pixelSize, left, right, out kerningX, out kerningY);
             if (_freeType != null)
@@ -185,6 +205,11 @@ namespace Uno.Native.Fonts
             {
                 _coreText.Dispose();
                 _coreText = null;
+            }
+            if (disposing && _directWrite != null)
+            {
+                _directWrite.Dispose();
+                _directWrite = null;
             }
             base.Dispose(disposing);
         }

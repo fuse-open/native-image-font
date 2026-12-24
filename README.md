@@ -17,9 +17,10 @@ generated Uno apps.
 The stb fallbacks, `uNativeStbImage` and `uNativeStbTrueType`, work on all
 three platforms.
 
-On Windows, font loading requires the matching `Uno.Native.Fonts.Stb.<rid>`
-package. DirectWrite support (Windows 10 build 15063 or later) is under
-development and may be included in a future release.
+On Windows 10 build 15063 or later, font loading uses DirectWrite without
+additional native libraries. Older Windows versions require the matching
+`Uno.Native.Fonts.Stb.<rid>` package because the DirectWrite backend
+depends on `IDWriteFactory5`.
 
 Other available system backends work without the stb libraries.
 
@@ -76,14 +77,14 @@ Pass a font path to test a different face:
 ./test.sh /path/to/font.ttf
 ```
 
-To build and test using only system backends on macOS or Linux:
+To build and test using only system backends:
 
 ```sh
 ./test.sh --system
 ```
 
 This builds only the .NET solution and runs both test projects without
-loading either stb library. Windows font tests require the stb library.
+loading either stb library.
 
 For separate build and test steps:
 

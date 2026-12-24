@@ -1,6 +1,0 @@
-<Solution>
-  <Project Path="Uno.Native.Fonts/Uno.Native.Fonts.csproj" />
-  <Project Path="Uno.Native.Images/Uno.Native.Images.csproj" />
-  <Project Path="Uno.Native.Fonts.Tests/Uno.Native.Fonts.Tests.csproj" />
-  <Project Path="Uno.Native.Images.Tests/Uno.Native.Images.Tests.csproj" />
-</Solution>

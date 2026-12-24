@@ -152,7 +152,7 @@ static FILE* open_utf16_file(const char16_t* filename)
     return file;
 }
 
-// Keep the layout of Uno.Native.Images.ImageInfo.
+// Keep the layout of FuseOpen.Native.Images.ImageInfo.
 struct uImageInfo
 {
     int Width;
@@ -162,7 +162,7 @@ struct uImageInfo
 
 static int pixel_format(int components)
 {
-    // Uno.Native.Images.PixelFormat uses the component count for 8-bit pixels.
+    // FuseOpen.Native.Images.PixelFormat uses the component count for 8-bit pixels.
     return components >= 1 && components <= 4 ? components : 0;
 }
 

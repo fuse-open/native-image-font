@@ -23,8 +23,8 @@ jobs:
             exit 1
           fi
           mkdir -p "$GITHUB_WORKSPACE/artifacts"
-          dotnet pack Uno.Native.Images/Uno.Native.Images.csproj -c Release -o "$GITHUB_WORKSPACE/artifacts"
-          dotnet pack Uno.Native.Fonts/Uno.Native.Fonts.csproj -c Release -o "$GITHUB_WORKSPACE/artifacts"
+          dotnet pack FuseOpen.Native.Images/FuseOpen.Native.Images.csproj -c Release -o "$GITHUB_WORKSPACE/artifacts"
+          dotnet pack FuseOpen.Native.Fonts/FuseOpen.Native.Fonts.csproj -c Release -o "$GITHUB_WORKSPACE/artifacts"
           test "$(find "$GITHUB_WORKSPACE/artifacts" -maxdepth 1 -name '*.nupkg' -type f -size +0c | wc -l)" -eq 2
       - uses: actions/upload-artifact@v4
         with:
@@ -59,7 +59,7 @@ jobs:
       - name: Build and run font and image tests
         shell: bash
         run: |
-          dotnet build Uno.Native.slnx --configuration Release
+          dotnet build FuseOpen.Native.slnx --configuration Release
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             image_name=uNativeStbImage.dll
             font_name=uNativeStbTrueType.dll
@@ -75,8 +75,8 @@ jobs:
           native_dir="$(cd "$(dirname "$image_path")" && pwd -P)"
           if [[ ! -f "$native_dir/$font_name" ]]; then echo "Missing $font_name in $native_dir" >&2; exit 1; fi
           if [[ "$RUNNER_OS" == "Windows" ]]; then native_dir="$(cygpath -m "$native_dir")"; fi
-          dotnet run --no-build --project Uno.Native.Fonts.Tests --configuration Release -- "$native_dir"
-          dotnet run --no-build --project Uno.Native.Images.Tests --configuration Release -- "$native_dir"
+          dotnet run --no-build --project FuseOpen.Native.Fonts.Tests --configuration Release -- "$native_dir"
+          dotnet run --no-build --project FuseOpen.Native.Images.Tests --configuration Release -- "$native_dir"
       - name: Pack native libraries
         shell: bash
         run: |

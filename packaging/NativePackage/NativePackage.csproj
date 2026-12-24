@@ -6,9 +6,9 @@
     <NoBuild>true</NoBuild>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <IsPackable>true</IsPackable>
-    <PackageId>Uno.Native.$(NativeComponent).Stb.$(NativeRuntimeIdentifier)</PackageId>
+    <PackageId>FuseOpen.Native.$(NativeComponent).Stb.$(NativeRuntimeIdentifier)</PackageId>
     <Authors>Fuse Open</Authors>
-    <Description>stb fallback for Uno.Native.$(NativeComponent) on $(NativeRuntimeIdentifier).</Description>
+    <Description>stb fallback for FuseOpen.Native.$(NativeComponent) on $(NativeRuntimeIdentifier).</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/fuse-open/native-image-font</PackageProjectUrl>
     <RepositoryUrl>https://github.com/fuse-open/native-image-font</RepositoryUrl>

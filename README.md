@@ -3,8 +3,8 @@
 > Cross-platform .NET image and font libraries for Windows, macOS, and
 > Linux, using native platform APIs with optional stb fallbacks.
 
-`Uno.Native.Images` decodes and saves PNG and JPEG files.
-`Uno.Native.Fonts` loads font faces and renders glyphs. Both are .NET 10
+`FuseOpen.Native.Images` decodes and saves PNG and JPEG files.
+`FuseOpen.Native.Fonts` loads font faces and renders glyphs. Both are .NET 10
 libraries used by the [Uno compiler](https://github.com/fuse-open/uno) and
 generated Uno apps.
 
@@ -17,7 +17,7 @@ generated Uno apps.
 The stb fallbacks, `uNativeStbImage` and `uNativeStbTrueType`, work on all
 three platforms.
 
-On Windows, font loading requires the matching `Uno.Native.Fonts.Stb.<rid>`
+On Windows, font loading requires the matching `FuseOpen.Native.Fonts.Stb.<rid>`
 package. DirectWrite support (Windows 10 build 15063 or later) is under
 development and may be included in a future release.
 
@@ -89,16 +89,16 @@ For separate build and test steps:
 
 ```sh
 ./build.sh
-dotnet run --no-build --project Uno.Native.Fonts.Tests --configuration Release -- "$(pwd)/build/native"
-dotnet run --no-build --project Uno.Native.Images.Tests --configuration Release -- "$(pwd)/build/native"
+dotnet run --no-build --project FuseOpen.Native.Fonts.Tests --configuration Release -- "$(pwd)/build/native"
+dotnet run --no-build --project FuseOpen.Native.Images.Tests --configuration Release -- "$(pwd)/build/native"
 ```
 
 The native CMake targets can also be built independently with
 `cmake --build build/native --config Release --target uNativeStbImage` or
 `cmake --build build/native --config Release --target uNativeStbTrueType`.
 
-Applications can call `Uno.Native.Fonts.NativeLib.Initialize(nativeDirectory)`
-or `Uno.Native.Images.NativeLib.Initialize(nativeDirectory)` to select
+Applications can call `FuseOpen.Native.Fonts.NativeLib.Initialize(nativeDirectory)`
+or `FuseOpen.Native.Images.NativeLib.Initialize(nativeDirectory)` to select
 the matching native library. If it is next to the application, the directory
 argument is optional.
 
@@ -107,10 +107,10 @@ argument is optional.
 
 ## NuGet packages
 
-The managed libraries are packaged as `Uno.Native.Images` and
-`Uno.Native.Fonts`. Each stb fallback is distributed as a separate native
-package for a runtime identifier (RID): `Uno.Native.Images.Stb.<rid>` or
-`Uno.Native.Fonts.Stb.<rid>`.
+The managed libraries are packaged as `FuseOpen.Native.Images` and
+`FuseOpen.Native.Fonts`. Each stb fallback is distributed as a separate native
+package for a runtime identifier (RID): `FuseOpen.Native.Images.Stb.<rid>` or
+`FuseOpen.Native.Fonts.Stb.<rid>`.
 
 The supported RIDs are `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`,
 `linux-x64`, and `linux-arm64`.
@@ -120,8 +120,8 @@ package for each RID that requires the fallback. Windows fonts currently
 require the stb package.
 
 For example, a Linux x64 application using the image fallback references
-`Uno.Native.Images` and `Uno.Native.Images.Stb.linux-x64`, then calls
-`Uno.Native.Images.NativeLib.Initialize()` before selecting
+`FuseOpen.Native.Images` and `FuseOpen.Native.Images.Stb.linux-x64`, then calls
+`FuseOpen.Native.Images.NativeLib.Initialize()` before selecting
 `ImageBackend.Stb`.
 
 Applications targeting multiple RIDs can reference multiple native packages.

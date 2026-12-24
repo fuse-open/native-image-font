@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="FuseOpen.Native.Fonts/FuseOpen.Native.Fonts.csproj" />
+  <Project Path="FuseOpen.Native.Images/FuseOpen.Native.Images.csproj" />
+  <Project Path="FuseOpen.Native.Fonts.Tests/FuseOpen.Native.Fonts.Tests.csproj" />
+  <Project Path="FuseOpen.Native.Images.Tests/FuseOpen.Native.Images.Tests.csproj" />
+</Solution>

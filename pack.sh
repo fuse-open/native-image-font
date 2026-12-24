@@ -23,7 +23,7 @@ for component in Images Fonts; do
   native_path="$native_dir/lib$library.$ext"
   test -f "$native_path"
 
-  dotnet pack "Uno.Native.$component/Uno.Native.$component.csproj" \
+  dotnet pack "FuseOpen.Native.$component/FuseOpen.Native.$component.csproj" \
     -c Release -o "$out"
 
   dotnet pack packaging/NativePackage/NativePackage.csproj \
@@ -33,8 +33,8 @@ for component in Images Fonts; do
     -p:NativeLibraryPath="$native_path" -o "$out"
 
   for package in \
-    "$out/Uno.Native.$component.$version.nupkg" \
-    "$out/Uno.Native.$component.Stb.$rid.$version.nupkg"
+    "$out/FuseOpen.Native.$component.$version.nupkg" \
+    "$out/FuseOpen.Native.$component.Stb.$rid.$version.nupkg"
   do
     test -s "$package"
     unzip -tq "$package" >/dev/null
@@ -52,10 +52,10 @@ cat >"$consumer/Smoke.csproj" <<EOF
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Uno.Native.Images" Version="$version" />
-    <PackageReference Include="Uno.Native.Fonts" Version="$version" />
-    <PackageReference Include="Uno.Native.Images.Stb.$rid" Version="$version" />
-    <PackageReference Include="Uno.Native.Fonts.Stb.$rid" Version="$version" />
+    <PackageReference Include="FuseOpen.Native.Images" Version="$version" />
+    <PackageReference Include="FuseOpen.Native.Fonts" Version="$version" />
+    <PackageReference Include="FuseOpen.Native.Images.Stb.$rid" Version="$version" />
+    <PackageReference Include="FuseOpen.Native.Fonts.Stb.$rid" Version="$version" />
   </ItemGroup>
 </Project>
 EOF
@@ -64,11 +64,11 @@ cat >"$consumer/Program.cs" <<'EOF'
 using System;
 using System.IO;
 
-using Uno.Native.Fonts;
-using Uno.Native.Images;
+using FuseOpen.Native.Fonts;
+using FuseOpen.Native.Images;
 
-Uno.Native.Fonts.NativeLib.Initialize();
-Uno.Native.Images.NativeLib.Initialize();
+FuseOpen.Native.Fonts.NativeLib.Initialize();
+FuseOpen.Native.Images.NativeLib.Initialize();
 
 using var font = new FontFace(args[0], FontBackend.Stb);
 var glyph = font.RenderGlyph(32, 'A', FontRenderMode.Normal);
@@ -84,7 +84,7 @@ EOF
 
 dotnet restore "$consumer/Smoke.csproj" --source "$out"
 dotnet run --no-restore --project "$consumer/Smoke.csproj" -c Release -- \
-  "$(pwd -P)/Uno.Native.Fonts.Tests/Assets/UnoTest.ttf" \
-  "$(pwd -P)/Uno.Native.Images.Tests/Assets/red-blue.png"
+  "$(pwd -P)/FuseOpen.Native.Fonts.Tests/Assets/UnoTest.ttf" \
+  "$(pwd -P)/FuseOpen.Native.Images.Tests/Assets/red-blue.png"
 
 echo "Packages: $out"
